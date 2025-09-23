@@ -3,7 +3,7 @@ import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Separator } from "./ui/separator";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
-import { Product } from "./ProductCard";
+import { Product } from "./components/ProductCard";
 import { Minus, Plus, ShoppingCart, Star } from "lucide-react";
 import { useState } from "react";
 
@@ -28,7 +28,7 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
 
   const handleQuantityChange = (delta: number) => {
     const newQuantity = quantity + delta;
-    if (newQuantity >= 1 && newQuantity <= product.stock) {
+    if (newQuantity >= 1 && newQuantity <= product.stock_quantity) {
       setQuantity(newQuantity);
     }
   };
@@ -53,7 +53,7 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
           {/* Product Image */}
           <div className="aspect-square overflow-hidden rounded-lg">
             <ImageWithFallback
-              src={product.image}
+              src={product.image_url}
               alt={product.name}
               className="w-full h-full object-cover"
             />
@@ -64,11 +64,9 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
             <div>
               <div className="flex items-center gap-2 mb-2">
                 <Badge variant="secondary">{product.category}</Badge>
-                {product.stock < 10 && (
-                  <Badge variant={product.stock === 0 ? "destructive" : "secondary"}>
-                    {product.stock === 0 ? 'Out of Stock' : `Only ${product.stock} left`}
-                  </Badge>
-                )}
+                <p className="text-sm text-muted-foreground">
+                  {product.stock_quantity} in stock
+                </p>
               </div>
               
               <div className="flex items-center gap-2 mb-4">
@@ -124,7 +122,7 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
                     variant="outline"
                     size="sm"
                     onClick={() => handleQuantityChange(1)}
-                    disabled={quantity >= product.stock}
+                    disabled={quantity >= product.stock_quantity}
                   >
                     <Plus className="w-4 h-4" />
                   </Button>
@@ -134,7 +132,7 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
               <div className="flex gap-3">
                 <Button
                   onClick={handleAddToCart}
-                  disabled={product.stock === 0}
+                  disabled={product.stock_quantity === 0}
                   className="flex-1"
                   size="lg"
                 >

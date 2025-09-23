@@ -1,16 +1,17 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Header } from "./components/Header";
 import { ProductGrid } from "./components/ProductGrid";
 import { ProductDetail } from "./components/ProductDetail";
 import { Cart, CartItem } from "./components/Cart";
-import { Product } from "./components/ProductCard";
 import { AuthModal } from "./components/AuthModal";
 import { UserProfile } from "./components/UserProfile";
 import { Button } from "./components/ui/button";
 import { supabase } from "./utils/supabase/client";
 import { CartService } from "./utils/cartService";
 import { OrderService } from "./utils/orderService";
-import { toast } from "sonner@2.0.3";
+import { ProductService, Product } from "./utils/productService";
+import { toast } from "sonner";
+import { Toaster } from "./components/ui/sonner";
 
 interface User {
   id: string;
@@ -20,65 +21,8 @@ interface User {
   };
 }
 
-// Mock product data
-const mockProducts: Product[] = [
-  {
-    id: "1",
-    name: "iPhone 15 Pro Max",
-    price: 1199.99,
-    image: "https://images.unsplash.com/photo-1640948612546-3b9e29c23e98?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBzbWFydHBob25lJTIwdGVjaG5vbG9neXxlbnwxfHx8fDE3NTg0NzA4NTZ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    description: "The most powerful iPhone with A17 Pro chip, titanium design, and advanced camera system. Perfect for professionals and content creators.",
-    stock: 25,
-    category: "Smartphones"
-  },
-  {
-    id: "2",
-    name: "Sony WH-1000XM5 Headphones",
-    price: 399.99,
-    image: "https://images.unsplash.com/photo-1632200004922-bc18602c79fc?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx3aXJlbGVzcyUyMGhlYWRwaG9uZXMlMjBhdWRpb3xlbnwxfHx8fDE3NTg1MDIxMDJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    description: "Industry-leading noise canceling wireless headphones with 30-hour battery life and premium sound quality.",
-    stock: 15,
-    category: "Audio"
-  },
-  {
-    id: "3",
-    name: "MacBook Pro 16-inch M3 Max",
-    price: 2499.99,
-    image: "https://images.unsplash.com/photo-1591824148528-0f7fee5735c6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxsYXB0b3AlMjBjb21wdXRlciUyMHdvcmtzcGFjZXxlbnwxfHx8fDE3NTg1NDM1MjJ8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    description: "The ultimate pro laptop with M3 Max chip, stunning Liquid Retina XDR display, and all-day battery life for demanding workflows.",
-    stock: 8,
-    category: "Computers"
-  },
-  {
-    id: "4",
-    name: "PlayStation 5 Console",
-    price: 499.99,
-    image: "https://images.unsplash.com/photo-1655976796204-308e6f3deaa8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxnYW1pbmclMjBjb25zb2xlJTIwY29udHJvbGxlcnxlbnwxfHx8fDE3NTg0NTM2MjN8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    description: "Next-generation gaming console with lightning-fast loading, haptic feedback, and stunning 4K graphics for immersive gaming.",
-    stock: 3,
-    category: "Gaming"
-  },
-  {
-    id: "5",
-    name: "Apple Watch Series 9",
-    price: 399.99,
-    image: "https://images.unsplash.com/photo-1690016424217-03f4d9427a6a?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxzbWFydCUyMHdhdGNoJTIwZml0bmVzc3xlbnwxfHx8fDE3NTg1MTEzNjV8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    description: "Advanced health and fitness tracking with ECG, blood oxygen monitoring, and crash detection in a sleek aluminum design.",
-    stock: 20,
-    category: "Wearables"
-  },
-  {
-    id: "6",
-    name: "iPad Pro 12.9-inch M2",
-    price: 1099.99,
-    image: "https://images.unsplash.com/photo-1601467295274-f2408b6e90f2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHx0YWJsZXQlMjBkZXZpY2UlMjByZWFkaW5nfGVufDF8fHx8MTc1ODU0NjAwOXww&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral",
-    description: "The most advanced iPad with M2 chip, Liquid Retina XDR display, and compatibility with Apple Pencil and Magic Keyboard.",
-    stock: 12,
-    category: "Tablets"
-  }
-];
-
 export default function App() {
+  const [products, setProducts] = useState<Product[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
@@ -87,6 +31,25 @@ export default function App() {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoadingCart, setIsLoadingCart] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+
+  // Load products from database
+  useEffect(() => {
+    const loadProducts = async () => {
+      try {
+        setIsLoadingProducts(true);
+        const fetchedProducts = await ProductService.getProducts();
+        setProducts(fetchedProducts);
+      } catch (error) {
+        console.error('Error loading products:', error);
+        toast.error('Failed to load products');
+      } finally {
+        setIsLoadingProducts(false);
+      }
+    };
+
+    loadProducts();
+  }, []);
 
   // Authentication and cart persistence logic
   useEffect(() => {
@@ -191,8 +154,8 @@ export default function App() {
       
       if (existingItem) {
         const newQuantity = existingItem.quantity + quantity;
-        if (newQuantity > product.stock) {
-          toast.error(`Only ${product.stock} items available in stock`);
+        if (newQuantity > product.stock_quantity) {
+          toast.error(`Only ${product.stock_quantity} items available in stock`);
           return prevItems;
         }
         
@@ -203,8 +166,8 @@ export default function App() {
             : item
         );
       } else {
-        if (quantity > product.stock) {
-          toast.error(`Only ${product.stock} items available in stock`);
+        if (quantity > product.stock_quantity) {
+          toast.error(`Only ${product.stock_quantity} items available in stock`);
           return prevItems;
         }
         
@@ -291,11 +254,17 @@ export default function App() {
           </p>
         </div>
         
-        <ProductGrid
-          products={mockProducts}
-          onViewDetails={handleViewDetails}
-          onAddToCart={handleAddToCart}
-        />
+        {isLoadingProducts ? (
+          <div className="flex justify-center items-center py-12">
+            <div className="text-lg">Loading products...</div>
+          </div>
+        ) : (
+          <ProductGrid
+            products={products}
+            onViewDetails={handleViewDetails}
+            onAddToCart={handleAddToCart}
+          />
+        )}
       </main>
       
       <ProductDetail
@@ -319,6 +288,7 @@ export default function App() {
         onClose={() => setIsAuthModalOpen(false)}
         onAuthSuccess={handleAuthSuccess}
       />
+      <Toaster />
     </div>
   );
 }

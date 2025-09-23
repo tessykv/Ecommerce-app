@@ -214,7 +214,7 @@ export function UserProfile({ user, accessToken, onClose }: UserProfileProps) {
                               {order.items.slice(0, 3).map((item, index) => (
                                 <div key={index} className="w-8 h-8 rounded border-2 border-background overflow-hidden">
                                   <ImageWithFallback
-                                    src={item.product.image}
+                                    src={item.product.image_url} // Fixed: was 'image', should be 'image_url'
                                     alt={item.product.name}
                                     className="w-full h-full object-cover"
                                   />
