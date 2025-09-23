@@ -69,8 +69,13 @@ export function OrderDetail({ order, onBack, onClose }: OrderDetailProps) {
     }
   };
 
-  const subtotal = order.items.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
-  const shipping = subtotal > 100 ? 0 : 9.99;
+  // Use saved discount values from the order, or calculate fallback values
+  const originalSubtotal = order.subtotal || order.items.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+  const productDiscountAmount = order.productDiscountAmount || 0;
+  const couponDiscountAmount = order.couponDiscountAmount || 0;
+  const totalDiscountAmount = order.totalDiscountAmount || (productDiscountAmount + couponDiscountAmount);
+  const subtotal = originalSubtotal - productDiscountAmount;
+  const shipping = order.total - subtotal + couponDiscountAmount > 50 ? 0 : 9.99;
   const tax = subtotal * 0.08;
 
   return (
@@ -155,8 +160,22 @@ export function OrderDetail({ order, onBack, onClose }: OrderDetailProps) {
               <CardContent className="space-y-3">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Subtotal</span>
-                  <span>{formatPrice(subtotal)}</span>
+                  <span>{formatPrice(originalSubtotal)}</span>
                 </div>
+                {productDiscountAmount > 0 && (
+                  <div className="flex justify-between text-green-600">
+                    <span className="text-muted-foreground">Product Discount</span>
+                    <span>-{formatPrice(productDiscountAmount)}</span>
+                  </div>
+                )}
+                {couponDiscountAmount > 0 && (
+                  <div className="flex justify-between text-green-600">
+                    <span className="text-muted-foreground">
+                      Coupon Discount {order.couponCode && `(${order.couponCode})`}
+                    </span>
+                    <span>-{formatPrice(couponDiscountAmount)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Shipping</span>
                   <span>{shipping === 0 ? 'Free' : formatPrice(shipping)}</span>
@@ -204,14 +223,43 @@ export function OrderDetail({ order, onBack, onClose }: OrderDetailProps) {
                           <span className="text-muted-foreground">
                             Quantity: {item.quantity}
                           </span>
-                          <span className="text-muted-foreground">
-                            Unit Price: {formatPrice(item.product.price)}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            {item.product.discount_amount && item.product.discount_amount > 0 ? (
+                              <div className="flex items-center gap-1">
+                                <span className="text-muted-foreground line-through">
+                                  {formatPrice(item.product.price)}
+                                </span>
+                                <span className="text-green-600 font-medium">
+                                  {formatPrice(item.product.price - item.product.discount_amount)}
+                                </span>
+                                <Badge variant="destructive" className="text-xs">
+                                  {item.product.discount_type === 'percentage' 
+                                    ? `${item.product.discount_value}% OFF` 
+                                    : `${formatPrice(item.product.discount_value)} OFF`}
+                                </Badge>
+                              </div>
+                            ) : (
+                              <span className="text-muted-foreground">
+                                Unit Price: {formatPrice(item.product.price)}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                       
                       <div className="text-right">
-                        <p className="font-semibold">{formatPrice(item.product.price * item.quantity)}</p>
+                        {item.product.discount_amount && item.product.discount_amount > 0 ? (
+                          <div className="text-right">
+                            <p className="text-sm text-muted-foreground line-through">
+                              {formatPrice(item.product.price * item.quantity)}
+                            </p>
+                            <p className="font-semibold text-green-600">
+                              {formatPrice((item.product.price - item.product.discount_amount) * item.quantity)}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="font-semibold">{formatPrice(item.product.price * item.quantity)}</p>
+                        )}
                       </div>
                     </div>
                   ))}

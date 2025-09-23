@@ -11,16 +11,41 @@ export interface Order {
   status: 'pending' | 'completed' | 'cancelled';
   createdAt: string;
   orderNumber: string;
+  // Coupon and discount fields
+  couponCode?: string | null;
+  couponDiscountAmount?: number;
+  productDiscountAmount?: number;
+  subtotal?: number;
+  totalDiscountAmount?: number;
 }
 
 export class OrderService {
   static async createOrder(
     userId: string, 
     cartItems: CartItem[], 
-    accessToken: string
+    accessToken: string,
+    couponDetails?: { code: string; id: string; discountAmount: number } | null
   ): Promise<Order> {
     try {
-      const total = cartItems.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
+      // Calculate totals with discounts
+      const { CouponService } = await import('./couponService');
+      
+      let subtotal = 0;
+      let productDiscountAmount = 0;
+
+      cartItems.forEach(item => {
+        const originalPrice = item.product.price * item.quantity;
+        const itemDiscount = CouponService.calculateProductDiscount(item.product) * item.quantity;
+        subtotal += (originalPrice - itemDiscount);
+        productDiscountAmount += itemDiscount;
+      });
+
+      const couponDiscountAmount = couponDetails?.discountAmount || 0;
+      const totalDiscountAmount = productDiscountAmount + couponDiscountAmount;
+      const finalTotal = subtotal - couponDiscountAmount;
+      const shipping = finalTotal > 50 ? 0 : 9.99;
+      const total = finalTotal + shipping;
+      
       const orderNumber = `ORD-${Date.now()}-${Math.random().toString(36).substr(2, 5).toUpperCase()}`;
       
       const response = await fetch(`${API_BASE}/orders`, {
@@ -34,7 +59,12 @@ export class OrderService {
           items: cartItems,
           total,
           orderNumber,
-          status: 'pending'
+          status: 'pending',
+          couponCode: couponDetails?.code || null,
+          couponDiscountAmount,
+          productDiscountAmount,
+          subtotal: subtotal + productDiscountAmount,
+          totalDiscountAmount
         }),
       });
 
@@ -57,6 +87,23 @@ export class OrderService {
         console.error('Failed to parse order response as JSON:', parseError);
         throw new Error('Invalid response format from server');
       }
+
+      // Record coupon usage if a coupon was applied
+      if (couponDetails && order.id) {
+        try {
+          const { CouponService } = await import('./couponService');
+          await CouponService.recordCouponUsage(
+            couponDetails.id,
+            order.id,
+            couponDetails.discountAmount,
+            accessToken
+          );
+        } catch (couponError) {
+          console.error('Failed to record coupon usage:', couponError);
+          // Don't fail the order creation if coupon recording fails
+        }
+      }
+
       return order;
     } catch (error) {
       console.error('Error creating order:', error);

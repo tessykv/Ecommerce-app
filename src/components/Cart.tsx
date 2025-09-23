@@ -5,7 +5,10 @@ import { Badge } from "./ui/badge";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 import { Product } from "../utils/productService";
 import { Minus, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner"; // Added toast import
+import { toast } from "sonner";
+import { CouponInput, CouponDetails } from "./CouponInput";
+import { CouponService } from "../utils/couponService";
+import { useState, useEffect } from "react";
 
 export interface CartItem {
   product: Product;
@@ -18,7 +21,8 @@ interface CartProps {
   cartItems: CartItem[];
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onRemoveItem: (productId: string) => void;
-  onCheckout: () => void;
+  onCheckout: (appliedCoupon?: any) => void;
+  accessToken?: string | null;
 }
 
 export function Cart({ 
@@ -27,15 +31,70 @@ export function Cart({
   cartItems, 
   onUpdateQuantity, 
   onRemoveItem,
-  onCheckout 
+  onCheckout,
+  accessToken
 }: CartProps) {
   console.log("🚀 ~ Cart ~ cartItems:", cartItems)
   
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponDetails | null>(null);
+  const [cartTotals, setCartTotals] = useState({
+    subtotal: 0,
+    productDiscountAmount: 0,
+    couponDiscountAmount: 0,
+    totalDiscountAmount: 0,
+    shipping: 0,
+    finalTotal: 0,
+    grandTotal: 0
+  });
+
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
     }).format(price);
+  };
+
+  // Calculate cart totals whenever cart items or coupon changes
+  useEffect(() => {
+    const calculateTotals = () => {
+      // Calculate product-level discounts and subtotal
+      let subtotal = 0;
+      let productDiscountAmount = 0;
+
+      cartItems.forEach(item => {
+        const originalPrice = item.product.price * item.quantity;
+        const itemDiscount = CouponService.calculateProductDiscount(item.product) * item.quantity;
+        subtotal += (originalPrice - itemDiscount);
+        productDiscountAmount += itemDiscount;
+      });
+
+      // Calculate coupon discount
+      const couponDiscountAmount = appliedCoupon ? appliedCoupon.discount_amount : 0;
+      const totalDiscountAmount = productDiscountAmount + couponDiscountAmount;
+      const finalTotal = subtotal - couponDiscountAmount;
+      const shipping = finalTotal > 50 ? 0 : 9.99;
+      const grandTotal = finalTotal + shipping;
+
+      setCartTotals({
+        subtotal,
+        productDiscountAmount,
+        couponDiscountAmount,
+        totalDiscountAmount,
+        shipping,
+        finalTotal,
+        grandTotal
+      });
+    };
+
+    calculateTotals();
+  }, [cartItems, appliedCoupon]);
+
+  const handleCouponApplied = (coupon: CouponDetails) => {
+    setAppliedCoupon(coupon);
+  };
+
+  const handleCouponRemoved = () => {
+    setAppliedCoupon(null);
   };
 
   const handleUpdateQuantity = (productId: string, quantity: number) => {
@@ -69,12 +128,9 @@ export function Cart({
     }
     
     toast.success("Redirecting to checkout...");
-    onCheckout();
+    onCheckout(appliedCoupon);
   };
 
-  const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
-  const shipping = subtotal > 50 ? 0 : 9.99;
-  const total = subtotal + shipping;
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
@@ -114,9 +170,29 @@ export function Cart({
                           <Badge variant="secondary" className="text-xs">
                             {item.product.category}
                           </Badge>
-                          <span className="text-sm font-medium">
-                            {formatPrice(item.product.price)}
-                          </span>
+                          <div className="flex items-center gap-1">
+                            {(() => {
+                              const itemDiscount = CouponService.calculateProductDiscount(item.product);
+                              const hasDiscount = itemDiscount > 0;
+                              const originalPrice = item.product.price;
+                              const discountedPrice = originalPrice - itemDiscount;
+                              
+                              return hasDiscount ? (
+                                <>
+                                  <span className="text-sm font-medium text-primary">
+                                    {formatPrice(discountedPrice)}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground line-through">
+                                    {formatPrice(originalPrice)}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="text-sm font-medium">
+                                  {formatPrice(originalPrice)}
+                                </span>
+                              );
+                            })()}
+                          </div>
                         </div>
                         
                         <div className="flex items-center justify-between mt-2">
@@ -158,24 +234,54 @@ export function Cart({
               </div>
               
               <div className="border-t pt-4">
+                {/* Coupon Input */}
+                {accessToken && (
+                  <div className="mb-4">
+                    <CouponInput
+                      onCouponApplied={handleCouponApplied}
+                      onCouponRemoved={handleCouponRemoved}
+                      appliedCoupon={appliedCoupon}
+                      cartSubtotal={cartTotals.subtotal}
+                      accessToken={accessToken}
+                    />
+                  </div>
+                )}
+                
                 <div className="space-y-2 mb-4">
                   <div className="flex justify-between text-sm">
                     <span>Subtotal</span>
-                    <span>{formatPrice(subtotal)}</span>
+                    <span>{formatPrice(cartTotals.subtotal + cartTotals.productDiscountAmount)}</span>
                   </div>
+                  
+                  {cartTotals.productDiscountAmount > 0 && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Product Discount</span>
+                      <span>-{formatPrice(cartTotals.productDiscountAmount)}</span>
+                    </div>
+                  )}
+                  
+                  {cartTotals.couponDiscountAmount > 0 && (
+                    <div className="flex justify-between text-sm text-green-600">
+                      <span>Coupon Discount ({appliedCoupon?.code})</span>
+                      <span>-{formatPrice(cartTotals.couponDiscountAmount)}</span>
+                    </div>
+                  )}
+                  
                   <div className="flex justify-between text-sm">
                     <span>Shipping</span>
-                    <span>{shipping === 0 ? 'Free' : formatPrice(shipping)}</span>
+                    <span>{cartTotals.shipping === 0 ? 'Free' : formatPrice(cartTotals.shipping)}</span>
                   </div>
-                  {subtotal > 0 && subtotal < 50 && (
+                  
+                  {cartTotals.finalTotal > 0 && cartTotals.finalTotal < 50 && (
                     <p className="text-xs text-muted-foreground">
-                      Add {formatPrice(50 - subtotal)} more for free shipping
+                      Add {formatPrice(50 - cartTotals.finalTotal)} more for free shipping
                     </p>
                   )}
+                  
                   <Separator />
                   <div className="flex justify-between font-medium">
                     <span>Total</span>
-                    <span>{formatPrice(total)}</span>
+                    <span>{formatPrice(cartTotals.grandTotal)}</span>
                   </div>
                 </div>
                 

@@ -14,6 +14,14 @@ export interface Product {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  // Discount fields (from product_discounts table)
+  discount_type?: 'fixed' | 'percentage' | null;
+  discount_value?: number | null;
+  discount_start_date?: string | null;
+  discount_end_date?: string | null;
+  discount_is_active?: boolean | null;
+  discount_amount?: number | null;
+  discounted_price?: number | null;
 }
 
 interface ProductCardProps {
@@ -28,6 +36,14 @@ export function ProductCard({ product, onViewDetails, onAddToCart }: ProductCard
       style: 'currency',
       currency: 'USD',
     }).format(price);
+  };
+
+  // Use pre-calculated discount data from the Edge Function
+  const discount = {
+    hasDiscount: product.discount_is_active && product.discount_amount && product.discount_amount > 0,
+    originalPrice: product.price,
+    discountedPrice: product.discounted_price || product.price,
+    discountAmount: product.discount_amount || 0
   };
 
   return (
@@ -60,9 +76,29 @@ export function ProductCard({ product, onViewDetails, onAddToCart }: ProductCard
             </Badge>
           </div>
           
-          <p className="text-2xl font-bold text-primary mb-2">
-            {formatPrice(product.price)}
-          </p>
+          <div className="mb-2">
+            {discount.hasDiscount ? (
+              <div className="flex items-center gap-2">
+                <p className="text-2xl font-bold text-primary">
+                  {formatPrice(discount.discountedPrice)}
+                </p>
+                <div className="flex flex-col">
+                  <p className="text-sm text-muted-foreground line-through">
+                    {formatPrice(discount.originalPrice)}
+                  </p>
+                  <Badge variant="destructive" className="text-xs w-fit">
+                    {product.discount_type === 'percentage' 
+                      ? `${product.discount_value}% OFF` 
+                      : `${formatPrice(product.discount_value!)} OFF`}
+                  </Badge>
+                </div>
+              </div>
+            ) : (
+              <p className="text-2xl font-bold text-primary">
+                {formatPrice(product.price)}
+              </p>
+            )}
+          </div>
           
           <p className="text-muted-foreground text-sm line-clamp-2">
             {product.description}

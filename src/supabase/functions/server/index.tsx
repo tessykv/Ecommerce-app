@@ -189,7 +189,18 @@ app.post("/make-server-cd4b9d55/orders", async (c) => {
     const accessToken = c.req
       .header("Authorization")
       ?.split(" ")[1];
-    const { userId, items, total, orderNumber, status } = await c.req.json();
+    const { 
+      userId, 
+      items, 
+      total, 
+      orderNumber, 
+      status,
+      couponCode,
+      couponDiscountAmount,
+      productDiscountAmount,
+      subtotal,
+      totalDiscountAmount
+    } = await c.req.json();
 
     if (!accessToken) {
       return c.json(
@@ -218,6 +229,12 @@ app.post("/make-server-cd4b9d55/orders", async (c) => {
       orderNumber,
       status: status || 'pending',
       createdAt: new Date().toISOString(),
+      // Include discount information
+      couponCode: couponCode || null,
+      couponDiscountAmount: couponDiscountAmount || 0,
+      productDiscountAmount: productDiscountAmount || 0,
+      subtotal: subtotal || total,
+      totalDiscountAmount: totalDiscountAmount || 0
     };
 
     // Save order to KV store

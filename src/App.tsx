@@ -197,7 +197,7 @@ export default function App() {
     toast.success("Item removed from cart");
   };
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (appliedCoupon?: any) => {
     if (!user) {
       toast.error('Please login to checkout');
       setIsAuthModalOpen(true);
@@ -207,7 +207,13 @@ export default function App() {
     try {
       // Create order in database
       if (accessToken) {
-        const order = await OrderService.createOrder(user.id, cartItems, accessToken);
+        const couponDetails = appliedCoupon ? {
+          code: appliedCoupon.code,
+          id: appliedCoupon.id,
+          discountAmount: appliedCoupon.discount_amount
+        } : null;
+
+        const order = await OrderService.createOrder(user.id, cartItems, accessToken, couponDetails);
         
         // Clear cart after successful order creation
         await CartService.clearCart(user.id, accessToken);
@@ -281,6 +287,7 @@ export default function App() {
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onCheckout={handleCheckout}
+        accessToken={accessToken}
       />
 
       <AuthModal
