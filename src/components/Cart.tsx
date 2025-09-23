@@ -29,7 +29,6 @@ export function Cart({
   onRemoveItem,
   onCheckout 
 }: CartProps) {
-  console.log("🚀 ~ Cart ~ cartItems:", cartItems)
   
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-US', {
