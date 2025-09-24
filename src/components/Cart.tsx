@@ -144,7 +144,7 @@ export function Cart({
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleRemoveItem(item.product)}
+                            onClick={() => handleRemoveItem(item.product.id)}
                             className="h-8 w-8 p-0 text-destructive hover:text-destructive"
                           >
                             <Trash2 className="w-3 h-3" />
