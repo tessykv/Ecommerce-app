@@ -101,7 +101,7 @@ export function Cart({
                     <div key={item.product.id} className="flex gap-3 p-3 border rounded-lg">
                       <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                         <ImageWithFallback
-                          src={item.product.imageUrl}
+                          src={item.product.image_url}
                           alt={item.product.name}
                           className="w-full h-full object-cover"
                         />
