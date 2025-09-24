@@ -11,7 +11,6 @@ export function ProductGrid({ products, onViewDetails, onAddToCart }: ProductGri
     return (
       <div className="flex flex-col items-center justify-center py-12">
         <p className="text-muted-foreground mb-2">No products found</p>
-        <p className="text-sm text-muted-foreground">Try adjusting your search or filters</p>
       </div>
     );
   }
