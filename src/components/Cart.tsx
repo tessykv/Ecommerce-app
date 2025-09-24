@@ -123,7 +123,7 @@ export function Cart({
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => handleUpdateQuantity(item.product.id, item.quantity)}
+                              onClick={() => handleUpdateQuantity(item.product.id, item.quantity - 1)}
                               disabled={item.quantity <= 1}
                               className="h-8 w-8 p-0"
                             >
