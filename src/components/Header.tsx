@@ -35,7 +35,7 @@ export function Header({ onCartClick, cartItemCount, user, onLoginClick, onLogou
             <h1 className="text-2xl font-bold">TechStore</h1>
           </div>
           
-          <div className="flex items-center">        
+          <div className="flex items-center gap-4">        
             <Button
               variant="outline"
               size="sm"
