@@ -101,7 +101,7 @@ export function Cart({
                     <div key={item.product.id} className="flex gap-3 p-3 border rounded-lg">
                       <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                         <ImageWithFallback
-                          src={item.product.image_url}
+                          src={item.product.imageUrl}
                           alt={item.product.name}
                           className="w-full h-full object-cover"
                         />
@@ -123,7 +123,7 @@ export function Cart({
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => handleUpdateQuantity(item.product.id, item.quantity - 1)}
+                              onClick={() => handleUpdateQuantity(item.product.id, item.quantity)}
                               disabled={item.quantity <= 1}
                               className="h-8 w-8 p-0"
                             >
@@ -144,7 +144,7 @@ export function Cart({
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleRemoveItem(item.product.id)}
+                            onClick={() => handleRemoveItem(item.product)}
                             className="h-8 w-8 p-0 text-destructive hover:text-destructive"
                           >
                             <Trash2 className="w-3 h-3" />

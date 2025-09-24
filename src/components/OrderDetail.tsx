@@ -190,7 +190,7 @@ export function OrderDetail({ order, onBack, onClose }: OrderDetailProps) {
                     <div key={index} className="flex items-start gap-4 p-4 border rounded-lg">
                       <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted">
                         <ImageWithFallback
-                          src={item.product.image_url}
+                          src={item.product.imageUrl}
                           alt={item.product.name}
                           className="w-full h-full object-cover"
                         />

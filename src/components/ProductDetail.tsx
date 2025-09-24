@@ -121,7 +121,7 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => handleQuantityChange(1)}
+                    onClick={() => handleQuantityChange(-1)}
                     disabled={quantity >= product.stock_quantity}
                   >
                     <Plus className="w-4 h-4" />
