@@ -33,28 +33,9 @@ export function Header({ onCartClick, cartItemCount, user, onLoginClick, onLogou
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-8">
             <h1 className="text-2xl font-bold">TechStore</h1>
-            <nav className="hidden md:flex items-center gap-6">
-              <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
-                Products
-              </a>
-              <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
-                Categories
-              </a>
-              <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
-                About
-              </a>
-            </nav>
           </div>
           
-          <div className="flex items-center gap-4">
-            <div className="relative hidden sm:block">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Search products..."
-                className="pl-10 w-64"
-              />
-            </div>
-            
+          <div className="flex items-center gap-4">        
             <Button
               variant="outline"
               size="sm"

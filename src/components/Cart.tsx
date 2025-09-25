@@ -3,8 +3,9 @@ import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
 import { Badge } from "./ui/badge";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
-import { Product } from "./ProductCard";
+import { Product } from "../utils/productService";
 import { Minus, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner"; // Added toast import
 
 export interface CartItem {
   product: Product;
@@ -28,11 +29,46 @@ export function Cart({
   onRemoveItem,
   onCheckout 
 }: CartProps) {
+  
   const formatPrice = (price: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
     }).format(price);
+  };
+
+  const handleUpdateQuantity = (productId: string, quantity: number) => {
+    if (quantity < 1) {
+      toast.error("Quantity cannot be less than 1");
+      return;
+    }
+    
+    const item = cartItems.find(item => item.product.id === productId);
+    if (item && quantity > item.product.stock_quantity) {
+      toast.error(`Only ${item.product.stock_quantity} items available in stock`);
+      return;
+    }
+    
+    onUpdateQuantity(productId, quantity);
+    toast.success("Quantity updated");
+  };
+
+  const handleRemoveItem = (productId: string) => {
+    const item = cartItems.find(item => item.product.id === productId);
+    if (item) {
+      onRemoveItem(productId);
+      toast.success(`${item.product.name} removed from cart`);
+    }
+  };
+
+  const handleCheckout = () => {
+    if (cartItems.length === 0) {
+      toast.error("Your cart is empty");
+      return;
+    }
+    
+    toast.success("Redirecting to checkout...");
+    onCheckout();
   };
 
   const subtotal = cartItems.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
@@ -65,7 +101,7 @@ export function Cart({
                     <div key={item.product.id} className="flex gap-3 p-3 border rounded-lg">
                       <div className="w-16 h-16 rounded-md overflow-hidden flex-shrink-0">
                         <ImageWithFallback
-                          src={item.product.image}
+                          src={item.product.image_url}
                           alt={item.product.name}
                           className="w-full h-full object-cover"
                         />
@@ -87,7 +123,7 @@ export function Cart({
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => onUpdateQuantity(item.product.id, item.quantity - 1)}
+                              onClick={() => handleUpdateQuantity(item.product.id, item.quantity - 1)}
                               disabled={item.quantity <= 1}
                               className="h-8 w-8 p-0"
                             >
@@ -97,8 +133,8 @@ export function Cart({
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
-                              disabled={item.quantity >= item.product.stock}
+                              onClick={() => handleUpdateQuantity(item.product.id, item.quantity + 1)}
+                              disabled={item.quantity >= item.product.stock_quantity}
                               className="h-8 w-8 p-0"
                             >
                               <Plus className="w-3 h-3" />
@@ -108,7 +144,7 @@ export function Cart({
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => onRemoveItem(item.product.id)}
+                            onClick={() => handleRemoveItem(item.product.id)}
                             className="h-8 w-8 p-0 text-destructive hover:text-destructive"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -142,7 +178,7 @@ export function Cart({
                   </div>
                 </div>
                 
-                <Button onClick={onCheckout} className="w-full" size="lg">
+                <Button onClick={handleCheckout} className="w-full" size="lg">
                   Proceed to Checkout
                 </Button>
               </div>

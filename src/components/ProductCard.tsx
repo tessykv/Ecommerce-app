@@ -7,10 +7,13 @@ export interface Product {
   id: string;
   name: string;
   price: number;
-  image: string;
+  image_url: string;
   description: string;
-  stock: number;
+  stock_quantity: number;
   category: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 interface ProductCardProps {
@@ -32,14 +35,14 @@ export function ProductCard({ product, onViewDetails, onAddToCart }: ProductCard
       <CardContent className="p-0 flex-1">
         <div className="relative aspect-square overflow-hidden rounded-t-lg">
           <ImageWithFallback
-            src={product.image}
+            src={product.image_url}
             alt={product.name}
             className="w-full h-full object-cover hover:scale-105 transition-transform duration-200 cursor-pointer"
             onClick={() => onViewDetails(product)}
           />
-          {product.stock < 10 && (
+          {product.stock_quantity < 10 && (
             <Badge variant="destructive" className="absolute top-2 right-2">
-              {product.stock === 0 ? 'Out of Stock' : `Only ${product.stock} left`}
+              {product.stock_quantity === 0 ? 'Out of Stock' : `Only ${product.stock_quantity} left`}
             </Badge>
           )}
         </div>
@@ -76,14 +79,18 @@ export function ProductCard({ product, onViewDetails, onAddToCart }: ProductCard
         >
           View Details
         </Button>
-        <Button
-          size="sm"
-          onClick={() => onAddToCart(product)}
-          disabled={product.stock === 0}
-          className="flex-1"
-        >
-          Add to Cart
-        </Button>
+        {product.stock_quantity > 0 ? (
+          <Button
+            onClick={() => onAddToCart(product)}
+            className="flex-1"
+          >
+            Add to Cart
+          </Button>
+        ) : (
+          <Button disabled className="flex-1">
+            Out of Stock
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );
