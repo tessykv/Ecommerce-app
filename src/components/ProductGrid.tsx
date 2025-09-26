@@ -1,3 +1,4 @@
+import React from "react";
 import { ProductCard, Product } from "./ProductCard";
 
 interface ProductGridProps {

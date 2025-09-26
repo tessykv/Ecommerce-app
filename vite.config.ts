@@ -57,6 +57,11 @@
     },
     server: {
       port: 3000,
+      host: '0.0.0.0',
       open: true,
+      allowedHosts: [
+        '7d2b5525ad9a.ngrok-free.app',
+        'unsatirisable-archangelic-tia.ngrok-free.dev'
+      ],
     },
   });

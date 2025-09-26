@@ -26,6 +26,14 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
     }).format(price);
   };
 
+  // Use pre-calculated discount data from the Edge Function
+  const discount = {
+    hasDiscount: product.discount_is_active && product.discount_amount && product.discount_amount > 0,
+    originalPrice: product.price,
+    discountedPrice: product.discounted_price || product.price,
+    discountAmount: product.discount_amount || 0
+  };
+
   const handleQuantityChange = (delta: number) => {
     const newQuantity = quantity + delta;
     if (newQuantity >= 1 && newQuantity <= product.stock_quantity) {
@@ -78,9 +86,29 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
                 <span className="text-sm text-muted-foreground">(4.8) 324 reviews</span>
               </div>
               
-              <p className="text-3xl font-bold text-primary mb-4">
-                {formatPrice(product.price)}
-              </p>
+              <div className="mb-4">
+                {discount.hasDiscount ? (
+                  <div className="flex items-center gap-3">
+                    <p className="text-3xl font-bold text-primary">
+                      {formatPrice(discount.discountedPrice)}
+                    </p>
+                    <div className="flex flex-col">
+                      <p className="text-lg text-muted-foreground line-through">
+                        {formatPrice(discount.originalPrice)}
+                      </p>
+                      <Badge variant="destructive" className="text-sm w-fit">
+                        {product.discount_type === 'percentage' 
+                          ? `${product.discount_value}% OFF` 
+                          : `${formatPrice(product.discount_value!)} OFF`}
+                      </Badge>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-3xl font-bold text-primary">
+                    {formatPrice(product.price)}
+                  </p>
+                )}
+              </div>
             </div>
             
             <Separator />
@@ -137,7 +165,7 @@ export function ProductDetail({ product, isOpen, onClose, onAddToCart }: Product
                   size="lg"
                 >
                   <ShoppingCart className="w-4 h-4 mr-2" />
-                  Add to Cart - {formatPrice(product.price * quantity)}
+                  Add to Cart - {formatPrice(discount.discountedPrice * quantity)}
                 </Button>
               </div>
             </div>
